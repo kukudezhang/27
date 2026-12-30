@@ -1,115 +1,109 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>商小勇</title>
-  <style>
-    :root {
-      --gold: #f6d58a;
-      --gold-deep: #c8963e;
-      --cyan: #7cf0ff;
-      --ink: #05060a;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: var(--ink);
-      color: #fff;
-      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-    }
-    canvas#stars {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-    }
-    .vignette {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      background:
-        radial-gradient(ellipse at center, transparent 28%, rgba(0, 0, 0, 0.72) 100%),
-        linear-gradient(180deg, rgba(5, 6, 10, 0.2), rgba(5, 6, 10, 0.55));
-    }
-    .stage {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 28px;
-    }
-    .orbit {
-      position: absolute;
-      width: min(72vw, 620px);
-      height: min(72vw, 620px);
-      border-radius: 50%;
-      border: 1px solid rgba(246, 213, 138, 0.38);
-      animation: spin 18s linear infinite;
-      pointer-events: none;
-    }
-    .orbit::before,
-    .orbit::after {
-      content: "";
-      position: absolute;
-      border-radius: 50%;
-      background: var(--gold);
-      box-shadow: 0 0 18px 6px rgba(246, 213, 138, 0.75);
-    }
-    .orbit::before { width: 10px; height: 10px; top: -5px; left: 50%; }
-    .orbit::after {
-      width: 6px;
-      height: 6px;
-      bottom: 18%;
-      right: 8%;
-      background: var(--cyan);
-      box-shadow: 0 0 16px 5px rgba(124, 240, 255, 0.8);
-    }
-    .orbit.slow {
-      width: min(86vw, 760px);
-      height: min(86vw, 760px);
-      border-color: rgba(124, 240, 255, 0.28);
-      animation-duration: 28s;
-      animation-direction: reverse;
-    }
-    .kicker {
-      letter-spacing: 0.62em;
-      font-size: 13px;
-      color: rgba(246, 213, 138, 0.82);
-      text-transform: uppercase;
+      bottom: 28px;
+      font-size: 12px;
+      letter-spacing: 0.24em;
+      color: rgba(255, 255, 255, 0.38);
       opacity: 0;
-      animation: rise 1s 0.2s ease forwards;
+      animation: rise 1s 1.9s ease forwards;
     }
-    .name-wrap {
-      position: relative;
-      display: grid;
-      place-items: center;
+    @keyframes pop {
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .halo {
-      position: absolute;
-      width: min(78vw, 560px);
-      height: 180px;
-      background: radial-gradient(ellipse, rgba(246, 213, 138, 0.22), transparent 68%);
-      filter: blur(10px);
-      animation: pulse 3.2s ease-in-out infinite;
-      z-index: 0;
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    h1 {
-      position: relative;
-      z-index: 1;
-      font-size: clamp(72px, 16vw, 168px);
-      font-weight: 800;
-      letter-spacing: 0.18em;
-      line-height: 1;
-      color: #f8dc96;
-      text-shadow:
-        0 0 12px rgba(246, 213, 138, 0.95),
-        0 0 36px rgba(246, 213, 138, 0.55),
+    @keyframes grow {
+      to { width: min(42vw, 280px); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.55; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+    @keyframes sweep {
+      0% { transform: translateX(-40%); opacity: 0; }
+      18% { opacity: 1; }
+      42% { transform: translateX(40%); opacity: 0; }
+      100% { transform: translateX(40%); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stars"></canvas>
+  <div class="vignette"></div>
+  <div class="orbit"></div>
+  <div class="orbit slow"></div>
+  <main class="stage">
+    <div class="kicker">FOCUS ON</div>
+    <div class="name-wrap">
+      <div class="halo"></div>
+      <h1 aria-label="商小勇">
+        <span>商</span><span>小</span><span>勇</span>
+      </h1>
+      <div class="shine"></div>
+    </div>
+    <div class="line"></div>
+    <p class="subtitle">锋芒内敛 · 行事有光</p>
+    <div class="tags">
+      <div class="tag">商小勇</div>
+      <div class="tag">主角登场</div>
+      <div class="tag">高光时刻</div>
+    </div>
+    <div class="hint">MOVE THE LIGHT</div>
+  </main>
+  <script>
+    const canvas = document.getElementById("stars");
+    const ctx = canvas.getContext("2d");
+    const pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    let particles = [];
+    function resize() {
+      canvas.width = window.innerWidth * devicePixelRatio;
+      canvas.height = window.innerHeight * devicePixelRatio;
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      const count = Math.floor((window.innerWidth * window.innerHeight) / 9000);
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: Math.random() * 1.6 + 0.3,
+        a: Math.random() * 0.6 + 0.15,
+        s: Math.random() * 0.35 + 0.08,
+        tw: Math.random() * Math.PI * 2
+      }));
+    }
+    function draw() {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      const g = ctx.createRadialGradient(pointer.x, pointer.y, 20, pointer.x, pointer.y, 280);
+      g.addColorStop(0, "rgba(246, 213, 138, 0.16)");
+      g.addColorStop(1, "rgba(246, 213, 138, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+      for (const p of particles) {
+        p.y -= p.s;
+        p.tw += 0.02;
+        if (p.y < -4) {
+          p.y = window.innerHeight + 4;
+          p.x = Math.random() * window.innerWidth;
+        }
+        const dx = p.x - pointer.x;
+        const dy = p.y - pointer.y;
+        const dist = Math.hypot(dx, dy);
+        const boost = dist < 160 ? (160 - dist) / 160 : 0;
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(255, 236, 190, ${p.a + Math.sin(p.tw) * 0.18 + boost * 0.45})`;
+        ctx.arc(p.x, p.y, p.r + boost * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    }
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", (e) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+    });
+    resize();
+    draw();
+  </script>
+</body>
+</html>
